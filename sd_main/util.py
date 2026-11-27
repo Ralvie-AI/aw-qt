@@ -4,8 +4,9 @@ import json
 import requests
 from cachetools import LRUCache
 
+from sd_core.server_discovery import get_active_server_url
 from sd_core.cache import credentials
-from sd_core.const import SETTINGS_CACHE_KEY, LOCAL_HOST
+from sd_core.const import SETTINGS_CACHE_KEY
 
 os.environ.pop('HTTP_PROXY', None)
 os.environ.pop('HTTPS_PROXY', None)
@@ -19,7 +20,8 @@ def add_settings(key, value):
     headers = {'Content-Type': 'application/json',
                'Accept': 'application/json'}
     data = json.dumps({"code": key, "value": value})
-    settings = requests.post(LOCAL_HOST + "/0/settings", data=data, headers=headers)
+    base_url = get_active_server_url()
+    settings = requests.post(base_url + "/api/0/settings", data=data, headers=headers)
     print("############",settings.json())
 
     sundail_token = ""
@@ -27,7 +29,7 @@ def add_settings(key, value):
     if creds:
         sundail_token = creds["token"] if creds['token'] else None
 
-        sett = requests.get(LOCAL_HOST + "/0/getallsettings",
+        sett = requests.get(base_url + "/api/0/getallsettings",
                                     headers={"Authorization": sundail_token})
         cache[SETTINGS_CACHE_KEY] = sett.json()
 
@@ -40,6 +42,7 @@ def retrieve_settings():
     creds = credentials()
     sundail_token = ""
     cached_settings = cache.get(SETTINGS_CACHE_KEY)
+    base_url = get_active_server_url()
     # import pdb; pdb.set_trace()
     if cached_settings:
         return cached_settings
@@ -47,7 +50,7 @@ def retrieve_settings():
         if creds:
             sundail_token = creds["token"] if creds['token'] else None
         try:
-            sett = requests.get(LOCAL_HOST + "/0/getallsettings",
+            sett = requests.get(base_url + "/api/0/getallsettings",
                                 headers={"Authorization": sundail_token})
             settings = sett.json()
             cache[SETTINGS_CACHE_KEY] = settings
@@ -57,16 +60,20 @@ def retrieve_settings():
         except:
             settings = {}
         return settings
-    
-def check_server_status():
+
+def check_server_status() -> bool:
+    base_url = get_active_server_url()
+    if not base_url:
+        return False
+
     try:
-        response = requests.get(
-            LOCAL_HOST + "/0/server_status")
-        return response.status_code == 200
+        with requests.Session() as session:
+            session.trust_env = False  # Prevent local HTTP_PROXY from intercepting loopback
+            resp = session.get(f"{base_url}/api/0/server_status", timeout=2)
+            return resp.status_code == 200
     except requests.RequestException:
         return False
     
-
 def clear_cache():
     """
     Clears both the general cache and the events cache.
