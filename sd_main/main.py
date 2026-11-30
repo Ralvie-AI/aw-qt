@@ -10,7 +10,6 @@ from time import sleep
 
 from sd_core.log import setup_logging
 from sd_core.util import get_running_path, start_exe
-from sd_core.server_discovery import get_active_server_url, get_runtime_port_file
 from sd_core.os_util import is_windows
 from sd_main.keychain_script import clear_keys
 from sd_main.util import check_server_status
@@ -48,8 +47,6 @@ def main() -> None:
             #     os.environ['QTWEBENGINE_CHROMIUM_FLAGS'] = '--disable-gpu --disable-webgl'
 
             if getattr(sys, 'frozen', False):
-                if not get_active_server_url():
-                    get_runtime_port_file().unlink(missing_ok=True)
                 running_path = get_running_path()
                 sd_server_exe = os.path.join(running_path, "sd-server.exe")
                 start_exe(sd_server_exe)
