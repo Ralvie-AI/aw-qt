@@ -62,6 +62,7 @@ def retrieve_settings():
         return settings
 
 def check_server_status() -> bool:
+    
     base_url = get_active_server_url()
     if not base_url:
         return False
