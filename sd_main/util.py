@@ -5,11 +5,11 @@ import requests
 from cachetools import LRUCache
 from sd_core.cache import cache_user_credentials, clear_all_credentials
 from sd_core.db_cache import delete
+from sd_core.server_discovery import get_active_server_url
 
 os.environ.pop('HTTP_PROXY', None)
 os.environ.pop('HTTPS_PROXY', None)
 
-host = "http://localhost:7600/api"
 cache = LRUCache(maxsize=100)
 events_cache = LRUCache(maxsize=2000)
 
@@ -25,6 +25,8 @@ def add_settings(key, value):
     try:
         headers = {'Content-Type': 'application/json', 'Accept': 'application/json'}
         data = json.dumps({"code": key, "value": value})
+    
+        host = get_active_server_url() + "/api"
         settings = requests.post(host + "/0/settings", data=data, headers=headers)
         if settings.status_code == 200:
             cache[cache_key] = settings.json()
@@ -37,6 +39,7 @@ def add_settings(key, value):
 
 def cached_credentials():
     try:
+        host = get_active_server_url() + "/api"
         credentials = requests.get(host + "/0/userCredentials")
         if credentials.status_code == 200:
             return credentials.json()
@@ -52,6 +55,7 @@ def retrieve_settings():
     if creds:
         sundial_token = creds["token"] if creds['token'] else None
         try:
+            host = get_active_server_url() + "/api"
             sett = requests.get(host + "/0/getallsettings", headers={"Authorization": sundial_token})
             if sett.status_code == 200:
                 settings = sett.json()
@@ -78,6 +82,7 @@ def idletime_settings():
         sundial_token = creds["token"] if creds['token'] else None
     headers = {'Content-Type': 'application/json', 'Accept': 'application/json', "Authorization": sundial_token}
     try:
+        host = get_active_server_url() + "/api"
         response = requests.get(host + "/0/idletime", headers=headers)
         if response.status_code == 200:
             print(f"Success: {response.json()['message']}")
@@ -96,6 +101,7 @@ def launchon_start(status):
     headers = {'Content-Type': 'application/json', 'Accept': 'application/json', "Authorization": sundial_token}
     data = json.dumps({"status": status})
     try:
+        host = get_active_server_url() + "/api"
         settings = requests.post(host + "/0/launchOnStart", data=data, headers=headers)
         if settings.status_code != 200:
             print(f"Error setting launchOnStart: {settings.status_code} {settings.text}")
@@ -106,6 +112,7 @@ def launchon_start(status):
 
 def signout():
     try:
+        host = get_active_server_url() + "/api"
         settings = requests.get(host + "/0/signout")
         if settings.status_code != 200:
             print(f"Error signing out: {settings.status_code} {settings.text}")
