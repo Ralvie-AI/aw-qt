@@ -22,7 +22,6 @@ def add_settings(key, value):
     data = json.dumps({"code": key, "value": value})
     base_url = get_active_server_url()
     settings = requests.post(base_url + "/api/0/settings", data=data, headers=headers)
-    print("############",settings.json())
 
     sundail_token = ""
     creds = credentials()
@@ -82,6 +81,5 @@ def clear_cache():
     try:
         cache.clear()
         events_cache.clear()
-        print("Cache cleared successfully.")
     except Exception as e:
         print(f"An error occurred while clearing the cache: {e}")
