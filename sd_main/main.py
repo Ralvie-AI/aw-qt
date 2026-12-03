@@ -5,16 +5,13 @@ import subprocess
 import platform
 import signal
 import threading
-import requests
 from time import sleep
 from datetime import datetime
 
 from sd_core.log import setup_logging, clear_old_log
 from sd_main.keychain_script import clear_keys
-from sd_main.manager import Manager
-from .config import AwQtSettings
 from .sd_desktop.main import run_application
-from sd_main.sd_desktop.monitor import start_exe, is_process_running
+from sd_main.sd_desktop.process_supervisor import start_exe, is_process_running
 from sd_main.sd_desktop.util import check_server_status, credentials, retrieve_settings
 from sd_main.sd_desktop.const import VERSION_DISPLAY, REMOTE_HOST, REMOTE_PROTOCOL
 
