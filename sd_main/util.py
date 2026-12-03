@@ -3,8 +3,7 @@ import json
 import requests
 
 from cachetools import LRUCache
-from sd_core.cache import cache_user_credentials, clear_all_credentials
-from sd_core.db_cache import delete
+from sd_core.cache import cache_user_credentials
 from sd_core.server_discovery import get_active_server_url
 
 os.environ.pop('HTTP_PROXY', None)
