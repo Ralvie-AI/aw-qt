@@ -5,34 +5,49 @@ import subprocess
 import platform
 import signal
 import threading
+import time
 from datetime import datetime
 from time import sleep
+
+import requests
 
 from sd_core.log import setup_logging
 from sd_core.util import get_running_path, start_exe
 from sd_core.os_util import is_windows
+from sd_core.server_discovery import get_active_server_url
 from sd_main.keychain_script import clear_keys
-from sd_main.util import check_server_status
 from .sd_desktop.main import run_application
 from sd_main.sd_desktop.const import VERSION_DISPLAY
 from sd_main.job_guard import kill_children_on_exit
 
 logger = logging.getLogger(__name__)
 
-# Wait for the server to become available
-def wait_until_server_is_up():
-    for _ in range(60):
-        try:
-            # logger.info(f"check_server_status() {check_server_status()}")
-            if check_server_status() == False:
-                now = datetime.now()
-                logger.info(f"check_server_status() time {now}")
-                sleep(1)
-            else:
-                return True
-        except:
-            sleep(1)
-            
+
+def wait_until_server_is_up(timeout: float = 60.0, poll_interval: float = 0.15) -> bool:
+    deadline = time.monotonic() + timeout
+    attempt = 0
+
+    with requests.Session() as session:
+        session.trust_env = False  # Prevent local HTTP_PROXY from intercepting loopback
+
+        while time.monotonic() < deadline:
+            base_url = get_active_server_url()
+            if base_url:
+                try:
+                    # (connect_timeout, read_timeout) — fail fast on closed loopback ports
+                    resp = session.get(f"{base_url}/api/0/server_status", timeout=(0.1, 0.3))
+                    if resp.status_code == 200:
+                        return True
+                except requests.RequestException as e:
+                    if attempt == 0:
+                        logger.debug(f"Initial server status check failed: {e}")
+
+            attempt += 1
+            if attempt % 7 == 1:
+                logger.info(f"Waiting for sd-server... ({datetime.now()})")
+
+            sleep(poll_interval)
+
     return False
 
 
@@ -53,10 +68,6 @@ def main() -> None:
                 sd_server_exe = os.path.join(running_path, "sd-server.exe")
                 start_exe(sd_server_exe)
                 logger.info("starting sd-server")
-
-                sd_log_cleaner_exe = os.path.join(running_path, "sd-log-cleaner.exe")
-                start_exe(sd_log_cleaner_exe)
-                logger.info("starting log cleaner")
 
                 logger.info(f"running path {running_path}")
                 frozen_path = os.path.join(running_path, "PySide6")
@@ -83,14 +94,14 @@ def main() -> None:
             except PermissionError:
                 logger.warning("Permission denied when trying to set process group")
         
-        #config = AwQtSettings()
-        # manager = Manager()        
-        # manager.autostart(["sd-server"])
 
         if wait_until_server_is_up():
             run_application()
+            logger.info("Application closed, exiting main.")
+            sys.exit(0)
         else:
-            logger.info(f"server not running..... ")
+            logger.info("server not running..... ")
+            sys.exit(1)
 
         if sys.platform == "win32":
             try:

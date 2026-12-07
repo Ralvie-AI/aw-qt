@@ -8,11 +8,6 @@ _job_handle = None  # must stay referenced for the whole process lifetime
 
 
 def kill_children_on_exit() -> bool:
-    """
-    Put the current process into a Job Object with KILL_ON_JOB_CLOSE.
-    When this process dies for any reason (including Task Manager
-    "End task"), Windows closes the handle and kills every process in the job.
-    """
     global _job_handle
     if sys.platform != "win32":
         return False
@@ -26,6 +21,7 @@ def kill_children_on_exit() -> bool:
         )
         info["BasicLimitInformation"]["LimitFlags"] |= (
             win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+            | win32job.JOB_OBJECT_LIMIT_BREAKAWAY_OK  # <-- Allow restart process to escape the job
         )
         win32job.SetInformationJobObject(
             job, win32job.JobObjectExtendedLimitInformation, info
