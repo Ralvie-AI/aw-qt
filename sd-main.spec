@@ -54,7 +54,7 @@ exe = EXE(
    contents_directory=".",
    debug=False,
    strip=False,
-   upx=True,
+   upx=False,
    icon=icon,
    console=False if platform.system() == "Windows" else True,
    upx_exclude=[
@@ -71,7 +71,7 @@ coll = COLLECT(
    a.zipfiles,
    a.datas,
    strip=False,
-   upx=True,
+   upx=False,
    name='sd-main'
 )
 
