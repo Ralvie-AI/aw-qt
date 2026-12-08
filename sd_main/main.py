@@ -19,6 +19,8 @@ from sd_main.keychain_script import clear_keys
 from .sd_desktop.main import run_application
 from sd_main.sd_desktop.const import VERSION_DISPLAY
 from sd_main.job_guard import kill_children_on_exit
+from sd_main.restart import wait_for_previous_instance
+
 
 logger = logging.getLogger(__name__)
 
@@ -55,10 +57,13 @@ def main() -> None:
     """
     The main function of the application.
     """
-    try:        
-        setup_logging("sd-main", log_file=True)
-        clear_keys()
+    try:
         if is_windows():
+            wait_for_previous_instance()
+
+            setup_logging("sd-main", log_file=True)
+            clear_keys()
+
             kill_children_on_exit()
             # if get_window_version() == 10:
             #     os.environ['QTWEBENGINE_CHROMIUM_FLAGS'] = '--disable-gpu --disable-webgl'
