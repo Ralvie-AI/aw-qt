@@ -3,8 +3,6 @@ import sys
 import logging
 import subprocess
 import platform
-import signal
-import threading
 import time
 from datetime import datetime
 from time import sleep
@@ -107,21 +105,6 @@ def main() -> None:
         else:
             logger.info("server not running..... ")
             sys.exit(1)
-
-        if sys.platform == "win32":
-            try:
-                sleep(threading.TIMEOUT_MAX)
-            except KeyboardInterrupt:
-                logger.info("Keyboard interrupt received, stopping...")
-        else:
-            def handle_signal(signum, frame):
-                logger.info(f"Signal {signum} received, stopping...")
-                manager.stop_all()
-                sys.exit(0)
-
-            signal.signal(signal.SIGTERM, handle_signal)
-            signal.signal(signal.SIGINT, handle_signal)
-            signal.pause()
 
     except Exception as e:
         logger.error(f"Unexpected error: {e}")
