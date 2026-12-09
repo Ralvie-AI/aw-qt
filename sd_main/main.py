@@ -1,8 +1,6 @@
 import os
 import sys
 import logging
-import subprocess
-import platform
 import time
 from datetime import datetime
 from time import sleep
@@ -82,21 +80,8 @@ def main() -> None:
 
             logger.info(f"VERSION => {VERSION_DISPLAY}")
             logger.info(f"env => {os.environ}")
-
-        if platform.system() == "Darwin":
-            subprocess.call("syslog -s 'sd-main started'", shell=True)
         
-        logger.info("Started sd-main...")
-
-        if platform.system() == "Darwin":
-            subprocess.call("syslog -s 'sd-main successfully started logging'", shell=True)
-
-        if sys.platform != "win32":
-            try:
-                os.setpgrp()
-            except PermissionError:
-                logger.warning("Permission denied when trying to set process group")
-        
+        logger.info("Started sd-main...")        
 
         if wait_until_server_is_up():
             run_application()
